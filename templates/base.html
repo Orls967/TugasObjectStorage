@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Galeri Object Storage{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var isDark = saved ? saved === "dark" : prefersDark;
+        document.documentElement.classList.toggle("dark", isDark);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+  <script src="{{ url_for('static', filename='js/lucide.min.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/alpine.min.js') }}"></script>
+</head>
+<body class="min-h-screen flex flex-col bg-bg text-text" x-data="{
+  dark: document.documentElement.classList.contains('dark'),
+  toggleTheme() {
+    this.dark = !this.dark;
+    document.documentElement.classList.toggle('dark', this.dark);
+    try { localStorage.setItem('theme', this.dark ? 'dark' : 'light'); } catch (e) {}
+  }
+}">
+  <header class="border-b border-border bg-bg">
+    <div class="mx-auto flex max-w-[1100px] items-center justify-between px-4 sm:px-6 h-14">
+      <a href="{{ url_for('index') }}" class="inline-flex items-center gap-2 text-base font-semibold text-text hover:text-primary transition-colors duration-150">
+        <i data-lucide="database" class="w-[18px] h-[18px] text-primary"></i>
+        <span>Galeri Object Storage</span>
+      </a>
+
+      <nav class="flex items-center gap-6 h-full">
+        {% set is_gallery_active = request.endpoint in ('index', 'detail', 'edit') %}
+        {% set is_upload_active = request.endpoint == 'upload' %}
+
+        <a
+          href="{{ url_for('index') }}"
+          class="inline-flex items-center h-full text-sm transition-colors duration-150 border-b-2 {% if is_gallery_active %}border-primary text-primary font-semibold{% else %}border-transparent text-muted hover:text-text{% endif %}"
+        >
+          Galeri
+        </a>
+
+        <a
+          href="{{ url_for('upload') }}"
+          class="inline-flex items-center h-full text-sm transition-colors duration-150 border-b-2 {% if is_upload_active %}border-primary text-primary font-semibold{% else %}border-transparent text-muted hover:text-text{% endif %}"
+        >
+          Upload
+        </a>
+
+        <button
+          type="button"
+          @click="toggleTheme()"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-[6px] border border-border text-muted hover:text-text hover:bg-surface transition-colors duration-150 cursor-pointer"
+          :title="dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+          aria-label="Ganti tema tampilan"
+        >
+          <span x-show="dark" x-cloak class="inline-flex">
+            <i data-lucide="sun" class="w-[17px] h-[17px]"></i>
+          </span>
+          <span x-show="!dark" class="inline-flex">
+            <i data-lucide="moon" class="w-[17px] h-[17px]"></i>
+          </span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="mx-auto w-full max-w-[1100px] px-4 sm:px-6 pt-4 space-y-2">
+        {% for category, message in messages %}
+          <div
+            x-data="{ open: true }"
+            x-show="open"
+            class="{% if category == 'error' %}flash-error{% else %}flash-success{% endif %}"
+            role="alert"
+          >
+            <div class="flex items-center gap-2.5">
+              {% if category == 'error' %}
+                <i data-lucide="alert-circle" class="w-[17px] h-[17px] text-danger shrink-0"></i>
+              {% else %}
+                <i data-lucide="check-circle-2" class="w-[17px] h-[17px] text-primary shrink-0"></i>
+              {% endif %}
+              <span>{{ message }}</span>
+            </div>
+            <button
+              type="button"
+              @click="open = false"
+              class="text-muted hover:text-text p-1 rounded-[4px] transition-colors duration-150 cursor-pointer"
+              aria-label="Tutup pesan"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="mx-auto w-full max-w-[1100px] flex-1 px-4 sm:px-6 py-6 sm:py-8">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    function renderLucideIcons() {
+      if (window.lucide) {
+        window.lucide.createIcons({
+          attrs: { "stroke-width": 1.75 }
+        });
+      }
+    }
+    document.addEventListener("DOMContentLoaded", renderLucideIcons);
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

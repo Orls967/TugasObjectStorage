@@ -1,0 +1,112 @@
+@import "tailwindcss" source(none);
+@source "../../templates";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface: #F4F7F5;
+  --border: #DDE5E0;
+  --text: #0F1A14;
+  --muted: #5B6B62;
+  --primary: #15803D;
+  --primary-hover: #166534;
+  --on-primary: #FFFFFF;
+  --tag-bg: #E8F5EC;
+  --tag-text: #166534;
+  --danger: #B91C1C;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0B0F0D;
+  --surface: #131A16;
+  --border: #24302A;
+  --text: #E8F0EB;
+  --muted: #8FA398;
+  --primary: #22C55E;
+  --primary-hover: #16A34A;
+  --on-primary: #04140A;
+  --tag-bg: #12291B;
+  --tag-text: #86EFAC;
+  --danger: #F87171;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-tag-bg: var(--tag-bg);
+  --color-tag-text: var(--tag-text);
+  --color-danger: var(--danger);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  [x-cloak] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-[6px] bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-[6px] border border-border bg-transparent px-4 py-2 text-sm font-normal text-text transition-colors duration-150 hover:bg-surface hover:border-muted cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-[6px] border border-danger bg-transparent px-4 py-2 text-sm font-normal text-danger transition-colors duration-150 hover:bg-surface cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .input,
+  .select,
+  .textarea {
+    @apply w-full rounded-[6px] border border-border bg-bg px-3 py-2 text-sm text-text placeholder:text-muted transition-colors duration-150 focus:border-primary focus:outline-2 focus:outline-primary focus:-outline-offset-1;
+  }
+
+  .card {
+    @apply rounded-[6px] border border-border bg-surface;
+  }
+
+  .tag {
+    @apply inline-flex items-center rounded-[4px] bg-tag-bg px-2 py-0.5 text-xs font-normal text-tag-text;
+  }
+
+  .flash-success {
+    @apply flex items-center justify-between gap-3 rounded-none border border-border border-l-[3px] border-l-primary bg-surface px-4 py-3 text-sm text-text;
+  }
+
+  .flash-error {
+    @apply flex items-center justify-between gap-3 rounded-none border border-border border-l-[3px] border-l-danger bg-surface px-4 py-3 text-sm text-text;
+  }
+}

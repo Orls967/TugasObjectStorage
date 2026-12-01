@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}{{ photo.title }} — Galeri Object Storage{% endblock %}
+
+{% block content %}
+  <div x-data="{ confirmDelete: false }">
+    <div class="mb-5">
+      <a
+        href="{{ url_for('index') }}"
+        class="inline-flex items-center gap-1 text-sm text-muted hover:text-primary transition-colors duration-150"
+      >
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        <span>Kembali ke galeri</span>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Gambar Besar -->
+      <div class="lg:col-span-7">
+        <div class="card overflow-hidden flex items-center justify-center min-h-[260px]">
+          {% if image_url %}
+            <img
+              src="{{ image_url }}"
+              alt="{{ photo.title }}"
+              class="w-full max-h-[640px] object-contain"
+            >
+          {% else %}
+            <div class="p-12 text-sm text-muted">Gambar tidak dapat dimuat dari object storage.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Kolom Informasi Metadata & Object Storage -->
+      <div class="lg:col-span-5 space-y-6">
+        <div>
+          <h1 class="text-xl font-semibold text-text break-words">{{ photo.title }}</h1>
+          {% if photo.description %}
+            <p class="text-sm text-muted mt-2 whitespace-pre-line break-words">{{ photo.description }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Metadata Database SQLite -->
+        <section class="card bg-bg p-4">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-muted border-b border-border pb-2 mb-3">
+            Metadata (Database)
+          </h2>
+          <dl class="space-y-2 text-sm">
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Kategori</dt>
+              <dd class="col-span-7 text-text">{{ photo.category }}</dd>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Tag</dt>
+              <dd class="col-span-7">
+                {% set item_tags = split_tags(photo.tags) %}
+                {% if item_tags %}
+                  <div class="flex flex-wrap gap-1">
+                    {% for tag in item_tags %}
+                      <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <span class="text-text">-</span>
+                {% endif %}
+              </dd>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Nama file</dt>
+              <dd class="col-span-7 text-text break-all">{{ photo.original_filename }}</dd>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Resolusi</dt>
+              <dd class="col-span-7 text-text">{{ photo.width }} x {{ photo.height }}</dd>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Ukuran</dt>
+              <dd class="col-span-7 text-text">{{ photo.size_bytes | filesize }}</dd>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Diambil</dt>
+              <dd class="col-span-7 text-text">
+                {% if photo.taken_at %}
+                  {{ photo.taken_at | indo_datetime(False) }} (EXIF)
+                {% else %}
+                  -
+                {% endif %}
+              </dd>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Kamera</dt>
+              <dd class="col-span-7 text-text">{{ photo.camera or '-' }}</dd>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Diupload</dt>
+              <dd class="col-span-7 text-text">{{ photo.uploaded_at | indo_datetime }}</dd>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <dt class="col-span-5 text-muted">Terakhir diubah</dt>
+              <dd class="col-span-7 text-text">
+                {% if photo.updated_at %}
+                  {{ photo.updated_at | indo_datetime }}
+                {% else %}
+                  -
+                {% endif %}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Informasi Langsung dari head_object MinIO -->
+        <section class="card bg-bg p-4">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-muted border-b border-border pb-2 mb-3">
+            Info di Object Storage
+          </h2>
+          {% if object_info %}
+            <dl class="space-y-2 text-sm">
+              <div class="grid grid-cols-12 gap-2">
+                <dt class="col-span-5 text-muted">Bucket</dt>
+                <dd class="col-span-7 text-text font-mono text-xs">{{ photo.bucket }}</dd>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2">
+                <dt class="col-span-5 text-muted">Object key</dt>
+                <dd class="col-span-7 text-text font-mono text-xs break-all">{{ photo.object_key }}</dd>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2">
+                <dt class="col-span-5 text-muted">Content-Type</dt>
+                <dd class="col-span-7 text-text font-mono text-xs">{{ object_info.content_type }}</dd>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2">
+                <dt class="col-span-5 text-muted">Ukuran objek</dt>
+                <dd class="col-span-7 text-text">{{ object_info.size_bytes | filesize }}</dd>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2">
+                <dt class="col-span-5 text-muted">ETag</dt>
+                <dd class="col-span-7 text-text font-mono text-xs break-all">{{ object_info.etag }}</dd>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2">
+                <dt class="col-span-5 text-muted">Last-Modified</dt>
+                <dd class="col-span-7 text-text">{{ object_info.last_modified | indo_datetime }}</dd>
+              </div>
+
+              {% if object_info.metadata %}
+                <div class="border-t border-border pt-2 mt-2 space-y-2">
+                  {% for meta_key, meta_val in object_info.metadata | dictsort %}
+                    <div class="grid grid-cols-12 gap-2">
+                      <dt class="col-span-5 text-muted font-mono text-xs break-all">x-amz-meta-{{ meta_key }}</dt>
+                      <dd class="col-span-7 text-text text-xs break-words">{{ meta_val or '-' }}</dd>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </dl>
+          {% else %}
+            <p class="text-sm text-muted">Data objek dari MinIO tidak tersedia.</p>
+          {% endif %}
+        </section>
+
+        <!-- Tombol Aksi -->
+        <div class="flex flex-wrap items-center gap-2">
+          {% if image_url %}
+            <a
+              href="{{ image_url }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary"
+            >
+              <i data-lucide="external-link" class="w-4 h-4"></i>
+              <span>Buka gambar asli</span>
+            </a>
+          {% endif %}
+
+          <a href="{{ url_for('edit', photo_id=photo.id) }}" class="btn-secondary">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            <span>Edit metadata</span>
+          </a>
+
+          <button
+            type="button"
+            @click="confirmDelete = true"
+            class="btn-danger"
+          >
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Hapus foto</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dialog Konfirmasi Hapus (Alpine, tanpa alert/blur) -->
+    <div
+      x-show="confirmDelete"
+      x-cloak
+      @keydown.escape.window="confirmDelete = false"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-dialog-title"
+    >
+      <div
+        @click.outside="confirmDelete = false"
+        class="card bg-bg w-full max-w-md p-6 space-y-4"
+      >
+        <div class="flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-[18px] h-[18px] text-danger mt-0.5 shrink-0"></i>
+          <div>
+            <h3 id="delete-dialog-title" class="text-base font-semibold text-text">
+              Hapus foto ini?
+            </h3>
+            <p class="text-sm text-muted mt-1">
+              Foto <strong class="font-semibold text-text">{{ photo.title }}</strong> beserta objeknya di bucket MinIO dan metadatanya di database akan dihapus permanen.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+          <button
+            type="button"
+            @click="confirmDelete = false"
+            class="btn-secondary"
+          >
+            Batal
+          </button>
+          <form method="POST" action="{{ url_for('delete', photo_id=photo.id) }}">
+            <button type="submit" class="btn-danger font-semibold">
+              Ya, hapus foto
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

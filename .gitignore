@@ -1,0 +1,8 @@
+.env
+venv/
+__pycache__/
+*.py[cod]
+*.db
+minio-data/
+bin/
+.DS_Store

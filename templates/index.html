@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Galeri Foto — Galeri Object Storage{% endblock %}
+
+{% block content %}
+  <!-- Ringkasan Statistik -->
+  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6" aria-label="Ringkasan storage">
+    <div class="card p-4">
+      <div class="text-xs text-muted mb-1">Total foto</div>
+      <div class="text-xl font-semibold text-text">{{ total_all_photos }}</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-muted mb-1">Total ukuran</div>
+      <div class="text-xl font-semibold text-text">{{ bucket_stats.total_bytes | filesize }}</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-muted mb-1">Bucket</div>
+      <div class="text-xl font-semibold text-text font-mono">{{ bucket_name }}</div>
+    </div>
+  </section>
+
+  <!-- Form Pencarian & Filter Metadata -->
+  <section class="card p-4 mb-6">
+    <form method="GET" action="{{ url_for('index') }}" class="space-y-3">
+      <div class="relative">
+        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </span>
+        <input
+          type="text"
+          name="q"
+          value="{{ q }}"
+          placeholder="Cari judul, tag, deskripsi, nama file"
+          class="input pl-9"
+          aria-label="Kata kunci pencarian"
+        >
+      </div>
+
+      <div class="flex flex-wrap items-end gap-3">
+        <div class="w-full sm:w-44">
+          <label for="category" class="block text-xs text-muted mb-1">Kategori</label>
+          <select id="category" name="category" class="select">
+            <option value="Semua" {% if selected_category == 'Semua' %}selected{% endif %}>Semua</option>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="w-full sm:w-44">
+          <label for="date_from" class="block text-xs text-muted mb-1">Dari</label>
+          <input
+            type="date"
+            id="date_from"
+            name="date_from"
+            value="{{ date_from }}"
+            class="input"
+          >
+        </div>
+
+        <div class="w-full sm:w-44">
+          <label for="date_to" class="block text-xs text-muted mb-1">Sampai</label>
+          <input
+            type="date"
+            id="date_to"
+            name="date_to"
+            value="{{ date_to }}"
+            class="input"
+          >
+        </div>
+
+        <div class="flex items-center gap-2 pt-1 sm:pt-0">
+          <button type="submit" class="btn-primary">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Cari</span>
+          </button>
+          <a href="{{ url_for('index') }}" class="btn-secondary">Reset</a>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- Daftar Foto -->
+  {% if total_all_photos == 0 %}
+    <section class="card bg-bg p-10 text-center">
+      <div class="mx-auto mb-3 inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-border bg-surface text-muted">
+        <i data-lucide="image" class="w-[18px] h-[18px]"></i>
+      </div>
+      <p class="text-sm text-muted mb-4">Belum ada foto. Upload foto pertama.</p>
+      <a href="{{ url_for('upload') }}" class="btn-primary">
+        <i data-lucide="upload" class="w-4 h-4"></i>
+        <span>Upload foto</span>
+      </a>
+    </section>
+  {% elif photos | length == 0 %}
+    <section class="card bg-bg p-10 text-center">
+      <div class="mx-auto mb-3 inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-border bg-surface text-muted">
+        <i data-lucide="search-x" class="w-[18px] h-[18px]"></i>
+      </div>
+      <p class="text-sm text-muted mb-4">Tidak ada foto yang cocok dengan pencarian.</p>
+      <a href="{{ url_for('index') }}" class="btn-secondary">Reset pencarian</a>
+    </section>
+  {% else %}
+    <div class="mb-4 text-sm text-muted">
+      {{ photos | length }} foto ditemukan
+    </div>
+
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Daftar foto">
+      {% for photo in photos %}
+        <a
+          href="{{ url_for('detail', photo_id=photo.id) }}"
+          class="card bg-bg overflow-hidden flex flex-col hover:border-primary transition-colors duration-150"
+        >
+          <div class="aspect-[4/3] w-full bg-surface border-b border-border overflow-hidden">
+            {% if photo.image_url %}
+              <img
+                src="{{ photo.image_url }}"
+                alt="{{ photo.title }}"
+                loading="lazy"
+                class="w-full h-full object-cover"
+              >
+            {% else %}
+              <div class="w-full h-full flex items-center justify-center text-muted text-xs">
+                Gambar tidak tersedia
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="p-3 flex flex-col gap-1.5 flex-1">
+            <h2 class="text-sm font-semibold text-text truncate" title="{{ photo.title }}">
+              {{ photo.title }}
+            </h2>
+            <p class="text-xs text-muted truncate">
+              {{ photo.category }} &middot; {{ photo.uploaded_at | indo_datetime(False) }}
+            </p>
+            {% set item_tags = split_tags(photo.tags) %}
+            {% if item_tags %}
+              <div class="flex flex-wrap gap-1 pt-1">
+                {% for tag in item_tags %}
+                  <span class="tag">{{ tag }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </a>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endblock %}
